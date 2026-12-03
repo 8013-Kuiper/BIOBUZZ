@@ -62,7 +62,7 @@ public class SwervePod {
 
     //Tuning Variables
     private static final double ERROR_THRESHOLD = 120.0; //Servo angle threshold where power scales down linearly by CORRECTION_COEFFICIENT * error
-    private static final double CORRECTION_COEFFICIENT = 0.005;
+    private static final double CORRECTION_COEFFICIENT = 0.004;
     //End Tuning Variables
 
     public SwervePod(String name, CRServo turnServo, DcMotorEx driveMotor, AnalogInput analog) {
