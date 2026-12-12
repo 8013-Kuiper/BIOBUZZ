@@ -160,9 +160,9 @@ public class RedAutonomousClose extends LinearOpMode {
         transfer = hardwareMap.get(DcMotorEx.class, "transfer");
         flywheel = hardwareMap.get(DcMotorEx.class, "flywheel");
 
-        intake.setDirection(DcMotor.Direction.REVERSE);
-        transfer.setDirection(DcMotor.Direction.REVERSE);
-        flywheel.setDirection(DcMotor.Direction.REVERSE);
+        intake.setDirection(DcMotor.Direction.FORWARD);
+        transfer.setDirection(DcMotor.Direction.FORWARD);
+        flywheel.setDirection(DcMotor.Direction.FORWARD);
 
         flywheel.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
 
@@ -241,31 +241,48 @@ public class RedAutonomousClose extends LinearOpMode {
 
                 case 0:
                     flywheelPower = RPM / MAX_RPM;
+                    intakePower = 1.0;
                     if (odometry.gotoPosition(-2, 0, 0, 0.5))
                         step++;
                     time = runtime.seconds();
                     break;
 
                 case 1:
-                    if (odometry.gotoPosition(-2, 0, 40, 0.5))
+                    if (odometry.gotoPosition(-2, 0, 23, 0.5))
                         step++;
                     time = runtime.seconds();
                     break;
 
-                case 2:
-                    if (!isAimed || runtime.seconds() - time > 2) {
+                case 2: //STEP 2: Aim and Spin Up
+                    //Keep aiming until locked on, OR give up after 2 seconds
+                    if (!isAimed && runtime.seconds() - time <= 2) {
                         aim = true;
                         drive.drive(0, 0, aimRotation);
-                        break;
-                    } else { aim = false; }
-                    if (spunUp || runtime.seconds() - time > 2) {
-                        transferPower = 0.3;
+                    } else {
+                        //Stop driving and aiming once aimed (or timed out)
+                        aim = false;
+                        drive.drive(0, 0, 0);
+
+                        //Move to shooting once flywheel is ready (or if we already timed out)
+                        if (spunUp || runtime.seconds() - time > 2) {
+                            time = runtime.seconds(); // Reset timer specifically for shooting
+                            step++;
+                        }
                     }
-                    if (runtime.seconds() - time > 2)
-                        step ++;
                     break;
 
-                case 3: //Always do this last
+                case 3: // STEP 3: Feed and Shoot
+                    transferPower = 0.6;
+
+                    //Give 1 second to shoot
+                    if (runtime.seconds() - time > 2.0) {
+                        transferPower = 0;
+                        time = runtime.seconds(); // Reset timer for the next step
+                        step++;
+                    }
+                    break;
+
+                case 4: //Always do this last
                     drive.drive(0, 0,  0);
                     TeleOP.resetPods = true;
                     step ++;

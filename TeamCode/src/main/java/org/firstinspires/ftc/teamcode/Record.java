@@ -241,9 +241,9 @@ public class Record extends LinearOpMode {
         transfer = hardwareMap.get(DcMotorEx.class, "transfer");
         flywheel = hardwareMap.get(DcMotorEx.class, "flywheel");
 
-        intake.setDirection(DcMotor.Direction.REVERSE);
-        transfer.setDirection(DcMotor.Direction.REVERSE);
-        flywheel.setDirection(DcMotor.Direction.REVERSE);
+        intake.setDirection(DcMotor.Direction.FORWARD);
+        transfer.setDirection(DcMotor.Direction.FORWARD);
+        flywheel.setDirection(DcMotor.Direction.FORWARD);
 
         flywheel.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
 

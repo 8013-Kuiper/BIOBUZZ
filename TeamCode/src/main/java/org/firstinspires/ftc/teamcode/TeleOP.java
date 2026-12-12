@@ -7,8 +7,10 @@ import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.AnalogInput;
+import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.IMU;
 import com.qualcomm.hardware.rev.RevHubOrientationOnRobot;
+import com.qualcomm.robotcore.hardware.Servo;
 
 import org.firstinspires.ftc.vision.apriltag.AprilTagClusterDetection;
 import org.firstinspires.ftc.vision.apriltag.AprilTagDetection;
@@ -69,6 +71,9 @@ public class TeleOP extends LinearOpMode {
     private DcMotor intake;
     private DcMotor transfer;
     private DcMotorEx flywheel;
+    private Servo flowerOuter;
+    private CRServo leftIntakeGuider;
+    private CRServo rightIntakeGuider;
     double intakePower;
     double flywheelPower;
     double distance = 59;
@@ -174,11 +179,16 @@ public class TeleOP extends LinearOpMode {
         transfer = hardwareMap.get(DcMotorEx.class, "transfer");
         flywheel = hardwareMap.get(DcMotorEx.class, "flywheel");
 
-        intake.setDirection(DcMotor.Direction.REVERSE);
-        transfer.setDirection(DcMotor.Direction.REVERSE);
-        flywheel.setDirection(DcMotor.Direction.REVERSE);
+        intake.setDirection(DcMotor.Direction.FORWARD);
+        transfer.setDirection(DcMotor.Direction.FORWARD);
+        flywheel.setDirection(DcMotor.Direction.FORWARD);
 
         flywheel.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+
+        //Servos
+        flowerOuter = hardwareMap.get(Servo.class, "flowerOuter");
+        leftIntakeGuider = hardwareMap.get(CRServo.class, "leftIntakeGuider");
+        rightIntakeGuider = hardwareMap.get(CRServo.class, "rightIntakeGuider");
 
         //Camera
         AprilTagProcessor aprilTagProcessor = new AprilTagProcessor.Builder().build();
@@ -296,7 +306,7 @@ public class TeleOP extends LinearOpMode {
             intakePower = Math.max(intakePower, operator.getLeftTrigger());
             if (operator.getLeftBumper()) { intakePower *= -1.0; }
 
-            double transferPower = driver.getRightTrigger() * 0.3;
+            double transferPower = driver.getRightTrigger() * 0.6;
             transferPower = Math.max(transferPower, operator.getRightTrigger());
             if (driver.getB() || operator.getB()) { transferPower *= 3.0; }
             if (operator.getRightBumper()) { transferPower *= -1.0; }
@@ -309,9 +319,18 @@ public class TeleOP extends LinearOpMode {
             if (operator.getX()) { flywheelPower = xRPM / MAX_RPM; }
             if (operator.getY()) { flywheelPower = -0.2; }
 
+            if (operator.getPS()) {
+                flowerOuter.setPosition(1);
+            } else {
+                flowerOuter.setPosition(0);
+            }
+
             intake.setPower(intakePower);
             transfer.setPower(transferPower);
             flywheel.setPower(flywheelPower);
+
+            leftIntakeGuider.setPower(intakePower * -1.0);
+            rightIntakeGuider.setPower(intakePower);
 
             telemetry.addLine("-----Mechanism Info-----");
             telemetry.addData("Target RPM (A)", Math.round(RPM));
@@ -393,6 +412,15 @@ public class TeleOP extends LinearOpMode {
             fieldCentric = driver.getPSToggle();
             holdHeading = driver.getStartToggle();
             redAllianceTarget = !driver.getShareToggle();
+
+            /*
+            if (Math.abs(frontRightCR.getPower()) < 0.015) {
+                frontRightCR.setPower(Math.signum(0.015 * rearLeftCR.getPower()));
+            }
+            if (Math.abs(rearLeftCR.getPower()) < 0.015) {
+                rearLeftCR.setPower(Math.signum(0.015 * rearLeftCR.getPower()));
+            }
+            */
 
             //temporary data for telemetry and troubleshooting
             telemetry.addLine("-----Pod Direction-----");
