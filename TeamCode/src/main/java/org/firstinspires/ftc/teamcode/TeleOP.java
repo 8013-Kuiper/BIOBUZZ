@@ -320,9 +320,9 @@ public class TeleOP extends LinearOpMode {
             if (operator.getY()) { flywheelPower = -0.2; }
 
             if (operator.getPS()) {
-                flowerOuter.setPosition(1);
-            } else {
                 flowerOuter.setPosition(0);
+            } else {
+                flowerOuter.setPosition(1);
             }
 
             intake.setPower(intakePower);
@@ -413,14 +413,15 @@ public class TeleOP extends LinearOpMode {
             holdHeading = driver.getStartToggle();
             redAllianceTarget = !driver.getShareToggle();
 
-            /*
-            if (Math.abs(frontRightCR.getPower()) < 0.015) {
-                frontRightCR.setPower(Math.signum(0.015 * rearLeftCR.getPower()));
+            // /*
+            double minPower = 0.02;
+            if (Math.abs(frontRightCR.getPower()) < minPower) {
+                frontRightCR.setPower(minPower * Math.signum(rearLeftCR.getPower()));
             }
-            if (Math.abs(rearLeftCR.getPower()) < 0.015) {
-                rearLeftCR.setPower(Math.signum(0.015 * rearLeftCR.getPower()));
+            if (Math.abs(rearLeftCR.getPower()) < minPower) {
+                rearLeftCR.setPower(minPower * Math.signum(rearLeftCR.getPower()));
             }
-            */
+            // */
 
             //temporary data for telemetry and troubleshooting
             telemetry.addLine("-----Pod Direction-----");
@@ -439,6 +440,7 @@ public class TeleOP extends LinearOpMode {
             telemetry.addData("Power", (Math.round(power * 100) / 100.0));
             telemetry.addData("Rotation", (Math.round(driver.getRotation() * 100) / 100.0));
             telemetry.addData("Field Centric, Heading Hold", (fieldCentric + ", " + holdHeading));
+            telemetry.addData("Servo Power", selectedPod.getServoPower());
             telemetry.addLine();
 
             if (SwervePod.saveRollover) {

@@ -195,6 +195,9 @@ public class SwervePod {
     public double getError() {
         return error;
     }
+    public double getServoPower() {
+        return turnServo.getPower();
+    }
     //End Troubleshooting Getters
 
     //Begin Odometry Methods

@@ -19,8 +19,8 @@ import org.firstinspires.ftc.vision.apriltag.AprilTagProcessor;
 
 import java.util.List;
 
-@Autonomous(name = "RedAutonomousClose")
-public class RedAutonomousClose extends LinearOpMode {
+@Autonomous(name = "BlueAutonomousShoot")
+public class BlueAutonomousShoot extends LinearOpMode {
 
     //Declaring Starting Positions
     double startX = 0;
@@ -78,13 +78,13 @@ public class RedAutonomousClose extends LinearOpMode {
     final double AIM_TOLERANCE_DEG = 5.0;
 
     //Control & State Variables
-    boolean redAllianceTarget = true;
+    boolean redAllianceTarget = false;
     boolean isAimed = false;
     double aimRotation = 0.0; // Range [-1, 1], positive = Clockwise (CW)
     boolean aim = false;
 
     @Override
-    public void runOpMode() throws InterruptedException{
+    public void runOpMode() throws InterruptedException {
         //Instructions that run once upon initialization go here
 
         //Mapping the drivetrain motors to their ports
@@ -193,6 +193,7 @@ public class RedAutonomousClose extends LinearOpMode {
 
             double realRPM = flywheel.getVelocity() / 28 * 60;
             boolean spunUp = Math.abs(realRPM - RPM) < 200.0;
+            boolean foundTargetTag = false;
 
             List<AprilTagDetection> detections = aprilTagProcessor.getDetections();
 
@@ -214,6 +215,7 @@ public class RedAutonomousClose extends LinearOpMode {
                                 if (isUpright) {
                                     //Update Distance
                                     distance = cluster.ftcPose.range; // Point-to-point distance (inches)
+                                    foundTargetTag = true;
 
                                     //Update Auto-Aim
                                     //Negate bearing so targets to the right produce positive (CW) values
@@ -242,18 +244,12 @@ public class RedAutonomousClose extends LinearOpMode {
                 case 0:
                     flywheelPower = RPM / MAX_RPM;
                     intakePower = 1.0;
-                    if (odometry.gotoPosition(-2, 0, 0, 0.5))
+                    if (odometry.gotoPosition(0, 0, 0, 0.5))
                         step++;
                     time = runtime.seconds();
                     break;
 
-                case 1:
-                    if (odometry.gotoPosition(-2, 0, 23, 0.5))
-                        step++;
-                    time = runtime.seconds();
-                    break;
-
-                case 2: //STEP 2: Aim and Spin Up
+                case 1: //STEP 2: Aim and Spin Up
                     //Keep aiming until locked on, OR give up after 2 seconds
                     if (!isAimed && runtime.seconds() - time <= 2) {
                         aim = true;
@@ -271,7 +267,7 @@ public class RedAutonomousClose extends LinearOpMode {
                     }
                     break;
 
-                case 3: // STEP 3: Feed and Shoot
+                case 2: // STEP 3: Feed and Shoot
                     transferPower = 0.6;
 
                     //Give 1 second to shoot
@@ -282,16 +278,51 @@ public class RedAutonomousClose extends LinearOpMode {
                     }
                     break;
 
-                case 4: //Always do this last
-                    drive.drive(0, 0,  0);
+                case 3:
+                    if (odometry.gotoPosition(0, 2, 0, 0.5))
+                        step++;
+                    time = runtime.seconds();
+                    transferPower = 0;
+                    flywheelPower = 0;
+                    break;
+
+                case 4:
+                    if (odometry.gotoPosition(-3, 2, 0, 0.5))
+                        step++;
+                    time = runtime.seconds();
+                    break;
+
+                case 5:
+                    if (odometry.gotoPosition(-3, 6, 0, 0.5))
+                        step++;
+                    time = runtime.seconds();
+                    break;
+
+                case 6:
+                    if (odometry.gotoPosition(-4, 6, 0, 0.5))
+                        step++;
+                    time = runtime.seconds();
+                    break;
+
+                case 7: //Always do this last
+                    drive.drive(0, 0, 0);
                     TeleOP.resetPods = true;
-                    step ++;
+                    step++;
                     break;
             }
 
             intake.setPower(intakePower);
             transfer.setPower(transferPower);
             flywheel.setPower(flywheelPower);
+
+            telemetry.addLine("-----AprilTag-----");
+            if (redAllianceTarget) { telemetry.addLine("Alliance : Red"); }
+            else { telemetry.addLine("Alliance : Blue"); }
+            telemetry.addData("Ready to Shoot", spunUp && isAimed);
+            telemetry.addData("Is Aimed", isAimed);
+            telemetry.addData("Found Tag", foundTargetTag);
+            telemetry.addData("Distance", distance);
+            telemetry.addLine();
 
             telemetry.addLine("-----Mechanism Info-----");
             telemetry.addData("Target RPM (A)", Math.round(RPM));
