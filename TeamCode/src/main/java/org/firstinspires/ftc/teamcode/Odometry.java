@@ -55,7 +55,6 @@ public class Odometry {
 
         double time = runTime.seconds();
         deltaTime = time - lastTime;
-        TeleOP.deltaTime = deltaTime;
 
         double flDeltaX = fl.getDeltaX();
         double flDeltaY = fl.getDeltaY();
@@ -137,7 +136,7 @@ public class Odometry {
     double positionThreshold = 0.1;
     double headingThreshold = 2.0;
     final double POSITION_CORRECTION_COEFFICIENT = 0.8;
-    final double ANGLE_CORRECTION_COEFFICIENT = 0.02;
+    final double ANGLE_CORRECTION_COEFFICIENT = 0.005;
     final double STALL_THRESHOLD = 0.05; //Speed at which the robot (if it hasn't reached its spot) will boost power to do so (ft/s)
     final double ANGULAR_STALL_THRESHOLD = 3; //Same as STALL_THRESHOLD but in degrees/sec
     final double STOP_THRESHOLD = 0.2; //Speed at which the robot has to slow to before moving on (to prevent overshooting) (ft/s)
@@ -238,8 +237,5 @@ public class Odometry {
         YawPitchRollAngles orientation = imu.getRobotYawPitchRollAngles();
         heading = -orientation.getYaw(AngleUnit.DEGREES) + startingAngle;
         return heading;
-    }
-    public double getDeltaTime() {
-        return deltaTime;
     }
 }

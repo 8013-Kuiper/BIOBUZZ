@@ -252,12 +252,14 @@ public class BlueAutonomousWait extends LinearOpMode {
 
                 case 1:
                     if (isAimed || runtime.seconds() - time > 15) {
-                        if (isAimed)
+                        if (isAimed) {
                             step++;
-                        else
+                            time = runtime.seconds();
+                        } else {
                             step += 2;
+                            time = runtime.seconds();
+                        }
                     }
-                    time = runtime.seconds();
                     break;
 
                 case 2: // STEP 3: Feed and Shoot

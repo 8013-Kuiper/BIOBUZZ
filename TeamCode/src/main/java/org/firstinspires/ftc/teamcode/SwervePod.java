@@ -4,6 +4,7 @@ import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.AnalogInput;
+import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.robotcore.internal.system.AppUtil;
 import java.io.File;
@@ -22,13 +23,18 @@ public class SwervePod {
     int rollover = 0; //Holds the number of times the servo has crossed the rollover threshold
     double continuousVoltage = 0; //Holds the continuous voltage
     double lastVoltage = 0; //This stores the voltage from the last loop
+    double delta = 0; //This stores the change in voltage between loops
     double lastDelta = 0; //This stores the change in voltage from the last loop
     double servoAngle; //The angle of the servo
     int savedRollover; //The current rollover saved to disk
     double podRPM; //Holds the approximate pod RPM for the purpose of spinning the motor the same amount in the same direction
     int direction; //This is used to reverse the motor direction
     double error; //This is the difference between the servo target and the servo angle
-    double lastMotorPower = 0;
+    double lastMotorPower = 0.0;
+    double time = 0.0;
+    double lastTime = 0.0;
+    double deltaTime = 0.0;
+    double angularVelocity = 0.0;
 
     //Telemetry Variables
     boolean isBusy; //If the servo error is greater than 30 degrees this value is true
@@ -58,6 +64,7 @@ public class SwervePod {
     private static final double SERVO_RPM = 86.96; //Max Servo RPM (86.96 for 6V, 71.43 for 4.8V)
     private static final int DIRECTION = -1; //Servo rotation direction with positive power, -1 for CCW and 1 for CW
     private static final double MAX_ACCELERATION = 1; //How much the power can ramp up during one second
+    private ElapsedTime runTime = new ElapsedTime();
     //End Hardware Information Variables
 
     //Tuning Variables
@@ -78,6 +85,8 @@ public class SwervePod {
     }
 
     public void update() { //Run this every loop
+        time = runTime.seconds();
+        deltaTime = time - lastTime;
         voltage = analog.getVoltage();
         servoAngle = (getContinuousVoltage() / MAX_VOLTAGE) * 360.0;
         if (isBusy) {
@@ -86,6 +95,8 @@ public class SwervePod {
         } else {
             updateOdometry();
         }
+        angularVelocity = delta / MAX_VOLTAGE * 360.0 / deltaTime;
+        lastTime = time;
     }
 
     public double getContVoltage() {
@@ -116,9 +127,9 @@ public class SwervePod {
             scanner.close();
 
             //this exists because if the pod was jostled a little bit when powered off it could cause it to roll over
-            if (value == -1 && voltage < MAX_VOLTAGE / 8) {
+            if (value == -1 && voltage < MAX_VOLTAGE / 2) {
                 value = 0;
-            } else if (value == 0 && voltage > MAX_VOLTAGE - MAX_VOLTAGE / 8){
+            } else if (value == 0 && voltage > MAX_VOLTAGE - MAX_VOLTAGE / 2){
                 value = -1;
             }
             return value;
@@ -161,7 +172,7 @@ public class SwervePod {
     //This method handles the voltage wraparound, which keeps track of the number of times the servo's analog output has 'rolled over' from 0V-3.3V or 3.3V-0V
     public double getContinuousVoltage() {
         double current = getServoVoltage();
-        double delta = current - lastVoltage;
+        delta = current - lastVoltage;
 
         if (Math.abs(lastDelta) > MAX_VOLTAGE * 0.2 && Math.abs(delta) > MAX_VOLTAGE * 0.2 && Math.signum(lastDelta) == Math.signum(delta)) { delta = delta + lastDelta; }
 
@@ -230,6 +241,8 @@ public class SwervePod {
     //End Odometry Methods
 
     //Begin Control Methods
+    int stallCount = 0;
+
     public void updateTurning() {
         double fullTurn = 360 * ABSOLUTE_GEAR_RATIO;
         error = Math.IEEEremainder(servoTarget - getServoAngle(), fullTurn);
@@ -243,6 +256,7 @@ public class SwervePod {
             direction = direction * -1;
         }
 
+        //Basic Loop
         double power;
         if (Math.abs(error) > ERROR_THRESHOLD) {
             power = Math.signum(error);
@@ -279,9 +293,9 @@ public class SwervePod {
             boolean isAcceleratingReverse = (power < 0 && lastMotorPower <= 0 && (lastMotorPower - power > MAX_ACCELERATION)); //* TeleOP.deltaTime));
 
             if (isAcceleratingForward) {
-                power = lastMotorPower + MAX_ACCELERATION * TeleOP.deltaTime;
+                power = lastMotorPower + MAX_ACCELERATION * deltaTime;
             } else if (isAcceleratingReverse) {
-                power = lastMotorPower - MAX_ACCELERATION * TeleOP.deltaTime;
+                power = lastMotorPower - MAX_ACCELERATION * deltaTime;
             }
             power = Math.max(-1.0, Math.min(1.0, power));
         }

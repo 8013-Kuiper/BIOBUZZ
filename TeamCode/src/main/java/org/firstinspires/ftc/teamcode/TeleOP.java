@@ -60,7 +60,6 @@ public class TeleOP extends LinearOpMode {
     public static boolean updateOdometry = true;
     public static boolean fieldCentric = false;
     public static boolean holdHeading = true;
-    public static double deltaTime = 0.0;
     public static final double POWER_SUBTRACTOR = 0.0; //This is how much power will be subtracted when the right trigger isn't pressed
 
     //Robot Information
@@ -302,13 +301,12 @@ public class TeleOP extends LinearOpMode {
             if (operator.getDpadLeftPressed()) { xRPM -= 50; }
             else if (operator.getDpadRightPressed()) { xRPM += 50; }
 
-            if (driver.getLeftBumperToggle()) { intakePower = 1.0; } else { intakePower = 0.0; }
+            if (driver.getBToggle()) { intakePower = 1.0; } else { intakePower = 0.0; }
             intakePower = Math.max(intakePower, operator.getLeftTrigger());
             if (operator.getLeftBumper()) { intakePower *= -1.0; }
 
-            double transferPower = driver.getRightTrigger() * 0.6;
+            double transferPower = driver.getRightTrigger();
             transferPower = Math.max(transferPower, operator.getRightTrigger());
-            if (driver.getB() || operator.getB()) { transferPower *= 3.0; }
             if (operator.getRightBumper()) { transferPower *= -1.0; }
             if (operator.getA() && !spunUp && !driver.getAToggle()) { transferPower = 0; }
             if (operator.getX() && !xSpunUp && !driver.getAToggle()) { transferPower = 0; }
@@ -412,16 +410,6 @@ public class TeleOP extends LinearOpMode {
             fieldCentric = driver.getPSToggle();
             holdHeading = driver.getStartToggle();
             redAllianceTarget = !driver.getShareToggle();
-
-            // /*
-            double minPower = 0.02;
-            if (Math.abs(frontRightCR.getPower()) < minPower) {
-                frontRightCR.setPower(minPower * Math.signum(rearLeftCR.getPower()));
-            }
-            if (Math.abs(rearLeftCR.getPower()) < minPower) {
-                rearLeftCR.setPower(minPower * Math.signum(rearLeftCR.getPower()));
-            }
-            // */
 
             //temporary data for telemetry and troubleshooting
             telemetry.addLine("-----Pod Direction-----");
